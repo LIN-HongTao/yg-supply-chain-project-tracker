@@ -1,0 +1,10 @@
+﻿services:
+  supply-chain-project-tracker:
+    build: .
+    image: supply-chain-project-tracker:fixed
+    ports:
+      - "8080:80"
+    volumes:
+      - ./runtime-data:/app/runtime-data
+    environment:
+      PORT: "80"

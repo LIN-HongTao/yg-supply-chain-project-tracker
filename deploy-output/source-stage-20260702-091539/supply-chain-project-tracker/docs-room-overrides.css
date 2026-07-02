@@ -1,0 +1,236 @@
+.room-docs-page .doc-preview-link {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.room-docs-page .doc-preview-link:hover strong {
+  color: #0b6389;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.docs-upload-dialog {
+  width: min(660px, calc(100vw - 40px)) !important;
+}
+
+.docs-file-picker {
+  padding: 16px;
+  color: var(--ink);
+  background: linear-gradient(180deg, #ffffff, #f2f8fb);
+  border: 1px dashed rgba(18, 109, 155, 0.42);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.docs-file-picker span {
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.docs-file-picker strong {
+  margin-top: 6px;
+  color: #0b6389;
+  font-size: 15px;
+}
+
+.docs-upload-list {
+  display: grid;
+  gap: 10px;
+  max-height: 260px;
+  overflow: auto;
+  padding: 12px;
+  background: #f8fbfd;
+  border: 1px solid rgba(195, 211, 219, 0.72);
+  border-radius: 8px;
+}
+
+.docs-upload-list p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.docs-upload-item {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid rgba(195, 211, 219, 0.78);
+  border-radius: 8px;
+}
+
+.docs-upload-item span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.docs-upload-item input {
+  min-height: 38px;
+  padding: 0 10px;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  outline: none;
+}
+
+.docs-preview-dialog {
+  width: min(860px, calc(100vw - 40px)) !important;
+}
+
+.docs-preview-body {
+  display: grid;
+  gap: 14px;
+  max-height: calc(100vh - 230px);
+  overflow: auto;
+  padding: 20px;
+}
+
+.docs-preview-frame {
+  width: 100%;
+  height: min(62vh, 620px);
+  background: #f8fbfd;
+  border: 1px solid rgba(195, 211, 219, 0.82);
+  border-radius: 8px;
+}
+
+.docs-preview-image {
+  max-width: 100%;
+  max-height: min(62vh, 620px);
+  justify-self: center;
+  object-fit: contain;
+  border: 1px solid rgba(195, 211, 219, 0.82);
+  border-radius: 8px;
+  box-shadow: 0 18px 42px rgba(9, 34, 57, 0.12);
+}
+
+.docs-preview-meta,
+.docs-preview-card {
+  color: var(--ink);
+  background: #f8fbfd;
+  border: 1px solid rgba(195, 211, 219, 0.82);
+  border-radius: 8px;
+}
+
+.docs-preview-meta {
+  display: grid;
+  gap: 5px;
+  padding: 14px;
+}
+
+.docs-preview-meta span,
+.docs-preview-card p,
+.docs-preview-card small {
+  color: var(--muted);
+}
+
+.docs-preview-card {
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+}
+
+.docs-preview-card h3 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.docs-preview-card p {
+  margin: 0;
+}
+
+.docs-preview-card dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.docs-preview-card dl div {
+  padding: 12px;
+  background: #fff;
+  border: 1px solid rgba(195, 211, 219, 0.72);
+  border-radius: 8px;
+}
+
+.docs-preview-card dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.docs-preview-card dd {
+  margin: 5px 0 0;
+  color: var(--ink);
+  font-weight: 900;
+}
+
+.academy-modal,
+.docs-modal {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 10000 !important;
+  display: none !important;
+  place-items: center !important;
+  padding: 86px 24px 28px !important;
+  background: rgba(9, 34, 57, 0.52) !important;
+  backdrop-filter: blur(6px) !important;
+}
+
+.academy-modal.open,
+.docs-modal.open {
+  display: grid !important;
+}
+
+.academy-dialog,
+.docs-dialog {
+  position: relative !important;
+  margin: 0 !important;
+  max-height: calc(100vh - 124px) !important;
+  overflow: hidden !important;
+  transform: none !important;
+  border-radius: 10px !important;
+  box-shadow: 0 30px 86px rgba(9, 34, 57, 0.32) !important;
+}
+
+.academy-dialog {
+  width: min(780px, calc(100vw - 48px)) !important;
+}
+
+.docs-dialog {
+  width: min(620px, calc(100vw - 48px)) !important;
+}
+
+.docs-upload-dialog {
+  width: min(760px, calc(100vw - 48px)) !important;
+}
+
+.docs-preview-dialog {
+  width: min(940px, calc(100vw - 48px)) !important;
+}
+
+.academy-dialog-head,
+.docs-dialog-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #fff;
+}
+
+.academy-form-grid,
+.docs-form-grid,
+.docs-preview-body {
+  max-height: calc(100vh - 230px) !important;
+  overflow: auto !important;
+}
+
+.docs-upload-list {
+  max-height: clamp(140px, calc(100vh - 430px), 300px) !important;
+}

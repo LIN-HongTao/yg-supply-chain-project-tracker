@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 860" fill="none">
+  <defs>
+    <linearGradient id="top" x1="217" y1="198" x2="1510" y2="708" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f9fdff"/>
+      <stop offset="0.46" stop-color="#eaf5fb"/>
+      <stop offset="1" stop-color="#dcecf6"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="141" y1="465" x2="1653" y2="694" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d5e4ef"/>
+      <stop offset="0.54" stop-color="#f6fbff"/>
+      <stop offset="1" stop-color="#c7dce9"/>
+    </linearGradient>
+    <linearGradient id="pad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.96"/>
+      <stop offset="1" stop-color="#d9edf7" stop-opacity="0.72"/>
+    </linearGradient>
+    <linearGradient id="road" x1="260" y1="285" x2="1500" y2="650" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="0.5" stop-color="#d6f6fb" stop-opacity="0.78"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.9"/>
+    </linearGradient>
+    <filter id="softShadow" x="-80" y="-50" width="1960" height="980" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="24" stdDeviation="28" flood-color="#4a7da3" flood-opacity="0.22"/>
+    </filter>
+    <filter id="glow" x="-80" y="-80" width="1960" height="1020" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g filter="url(#softShadow)">
+    <path d="M118 445L466 236L1375 186L1688 384L1314 704L506 745L80 532L118 445Z" fill="url(#edge)"/>
+    <path d="M118 414L466 205L1375 155L1688 353L1314 673L506 714L80 501L118 414Z" fill="url(#top)" stroke="#f8fdff" stroke-width="4"/>
+    <path d="M118 414L466 205L1375 155L1688 353L1314 673L506 714L80 501L118 414Z" stroke="#b7d6e7" stroke-width="2" opacity="0.86"/>
+    <path d="M118 414L466 205L1375 155L1688 353L1314 673L506 714L80 501L118 414Z" stroke="#8beaff" stroke-width="3" opacity="0.28" filter="url(#glow)"/>
+  </g>
+
+  <g opacity="0.55">
+    <path d="M164 455L530 256L1322 214L1616 382" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+    <path d="M268 558L690 348L1452 305" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+    <path d="M485 691L862 466L1510 525" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+    <path d="M822 266L1008 482L1088 656" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+  </g>
+
+  <g opacity="0.86">
+    <path d="M164 455L530 256L1322 214L1616 382" stroke="url(#road)" stroke-width="4" stroke-linecap="round"/>
+    <path d="M268 558L690 348L1452 305" stroke="url(#road)" stroke-width="4" stroke-linecap="round"/>
+    <path d="M485 691L862 466L1510 525" stroke="url(#road)" stroke-width="4" stroke-linecap="round"/>
+    <path d="M822 266L1008 482L1088 656" stroke="#9ee7f4" stroke-width="3" stroke-linecap="round" opacity="0.56"/>
+  </g>
+
+  <g opacity="0.98">
+    <path d="M300 221L612 195L754 286L504 403L214 347L300 221Z" fill="url(#pad)" stroke="#d2e5ef" stroke-width="2"/>
+    <path d="M764 183L1058 166L1228 250L1002 365L694 311L764 183Z" fill="url(#pad)" stroke="#d2e5ef" stroke-width="2"/>
+    <path d="M1198 224L1510 212L1660 305L1412 436L1098 374L1198 224Z" fill="url(#pad)" stroke="#d2e5ef" stroke-width="2"/>
+    <path d="M320 492L644 420L816 540L572 696L214 594L320 492Z" fill="url(#pad)" stroke="#d2e5ef" stroke-width="2"/>
+    <path d="M835 420L1092 406L1242 515L1040 657L768 569L835 420Z" fill="url(#pad)" stroke="#d2e5ef" stroke-width="2"/>
+    <path d="M1260 494L1548 420L1706 529L1450 687L1148 602L1260 494Z" fill="url(#pad)" stroke="#d2e5ef" stroke-width="2"/>
+  </g>
+
+  <g opacity="0.34" stroke="#6ed6ec" stroke-width="1">
+    <path d="M194 493L483 332L1182 292L1568 416"/>
+    <path d="M404 637L744 438L1408 486"/>
+    <path d="M670 230L1014 378L1228 618"/>
+    <path d="M982 198L1078 340L1554 386"/>
+  </g>
+</svg>

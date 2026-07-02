@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Clean Campus Preview</title>
+  <style>
+    :root {
+      --ink: #0b2239;
+      --muted: #5f7287;
+      --blue: #1e9fd0;
+      --cyan: #3fd2e5;
+      --green: #4aa875;
+      --orange: #dd7c55;
+      --purple: #756ad8;
+      --gold: #c49542;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 22% 14%, rgba(75, 191, 226, 0.18), transparent 26%),
+        radial-gradient(circle at 76% 77%, rgba(196, 149, 66, 0.16), transparent 28%),
+        linear-gradient(rgba(255,255,255,0.76) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.76) 1px, transparent 1px),
+        linear-gradient(145deg, #f8fbff 0%, #edf5fa 48%, #f7fbfd 100%);
+      background-size: auto, auto, 64px 64px, 64px 64px, auto;
+    }
+
+    .page {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .guide {
+      position: absolute;
+      left: 34px;
+      top: 106px;
+      z-index: 6;
+      display: grid;
+      grid-template-columns: 82px 1fr;
+      gap: 18px;
+      align-items: center;
+      width: 338px;
+      min-height: 134px;
+      padding: 22px 24px;
+      background: rgba(255,255,255,0.74);
+      border: 1px solid rgba(185, 207, 224, 0.88);
+      border-radius: 14px;
+      box-shadow: 0 26px 70px rgba(28, 65, 101, 0.12);
+      backdrop-filter: blur(10px);
+    }
+
+    .guide-icon {
+      display: grid;
+      place-items: center;
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #eef6ff, #ffffff);
+      box-shadow: inset 0 -8px 18px rgba(40, 93, 159, 0.08);
+    }
+
+    .guide-icon::before {
+      content: "";
+      width: 38px;
+      height: 46px;
+      background:
+        linear-gradient(90deg, transparent 0 7px, #386dbc 7px 13px, transparent 13px 24px, #386dbc 24px 30px, transparent 30px),
+        linear-gradient(#386dbc, #386dbc);
+      background-size: 100% 100%, 100% 7px;
+      background-position: center, bottom;
+      background-repeat: no-repeat;
+      border-radius: 3px;
+    }
+
+    .guide strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 25px;
+      line-height: 1;
+      font-weight: 900;
+    }
+
+    .guide span {
+      display: block;
+      color: #4f647d;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .guide i {
+      position: absolute;
+      left: 56px;
+      bottom: 18px;
+      width: 44px;
+      height: 5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #306bbd 0 36%, #d9e5f1 36% 100%);
+    }
+
+    .campus {
+      position: absolute;
+      inset: 72px 30px 24px;
+      z-index: 1;
+    }
+
+    .base {
+      position: absolute;
+      left: 30px;
+      right: 30px;
+      top: 96px;
+      height: 760px;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,0.78), rgba(224,239,247,0.86)),
+        linear-gradient(90deg, rgba(88, 205, 225, 0.14), transparent 36%, rgba(196,149,66,0.08));
+      border: 1px solid rgba(183, 207, 225, 0.85);
+      border-radius: 44px;
+      box-shadow:
+        0 36px 80px rgba(44, 72, 110, 0.18),
+        inset 0 0 0 2px rgba(255,255,255,0.72);
+      transform: perspective(1300px) rotateX(58deg) rotateZ(-0.4deg);
+      transform-origin: center top;
+    }
+
+    .base::before {
+      content: "";
+      position: absolute;
+      inset: 38px 46px;
+      border-radius: 34px;
+      background:
+        linear-gradient(90deg, transparent 0 20%, rgba(255,255,255,0.86) 20% 21%, transparent 21% 48%, rgba(255,255,255,0.86) 48% 49%, transparent 49% 74%, rgba(255,255,255,0.86) 74% 75%, transparent 75%),
+        linear-gradient(0deg, transparent 0 24%, rgba(255,255,255,0.82) 24% 25%, transparent 25% 52%, rgba(255,255,255,0.82) 52% 53%, transparent 53% 79%, rgba(255,255,255,0.82) 79% 80%, transparent 80%);
+      opacity: 0.85;
+    }
+
+    .base::after {
+      content: "";
+      position: absolute;
+      left: 12%;
+      right: 9%;
+      top: 16%;
+      bottom: 13%;
+      border: 1px solid rgba(112, 180, 208, 0.42);
+      border-radius: 999px;
+      opacity: 0.72;
+    }
+
+    .road {
+      position: absolute;
+      z-index: 2;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, rgba(52, 190, 216, 0.48), rgba(198, 154, 75, 0.28), transparent);
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.68), 0 0 24px rgba(50, 190, 219, 0.22);
+      transform-origin: left center;
+    }
+
+    .road-a { left: 410px; top: 502px; width: 1060px; transform: rotate(-6deg); }
+    .road-b { left: 540px; top: 604px; width: 800px; transform: rotate(24deg); }
+    .road-c { left: 1000px; top: 382px; width: 540px; transform: rotate(34deg); }
+
+    .plaza {
+      position: absolute;
+      left: 950px;
+      top: 488px;
+      z-index: 2;
+      width: 280px;
+      height: 190px;
+      border-radius: 50%;
+      border: 1px solid rgba(62, 210, 229, 0.45);
+      background: radial-gradient(circle, rgba(255,255,255,0.88) 0 18%, rgba(63,210,229,0.16) 19% 54%, transparent 55%);
+      transform: rotateX(62deg) rotateZ(-8deg);
+      filter: drop-shadow(0 18px 26px rgba(39, 79, 111, 0.12));
+    }
+
+    .building {
+      position: absolute;
+      z-index: 5;
+      width: var(--w);
+      height: var(--h);
+      border: 0;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+      filter: drop-shadow(0 28px 34px rgba(18, 48, 81, 0.18));
+      transition: transform 180ms ease, filter 180ms ease;
+    }
+
+    .building::before {
+      content: "";
+      position: absolute;
+      left: 11%;
+      right: 9%;
+      bottom: 4%;
+      height: 20%;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(17, 43, 71, 0.26), transparent 68%);
+      transform: skewX(-28deg);
+      filter: blur(4px);
+    }
+
+    .building:hover {
+      transform: translateY(-10px);
+      filter: drop-shadow(0 36px 48px rgba(16, 63, 103, 0.24));
+    }
+
+    .building:hover .pulse,
+    .building:focus-visible .pulse {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.12);
+    }
+
+    .block {
+      position: absolute;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent), white 44%), var(--accent));
+      border: 1px solid color-mix(in srgb, var(--accent), white 34%);
+      border-radius: 8px;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.42), 0 14px 28px rgba(27, 54, 88, 0.18);
+      transform: skewY(-14deg);
+    }
+
+    .block::before {
+      content: "";
+      position: absolute;
+      left: 8px;
+      right: -14px;
+      top: -16px;
+      height: 16px;
+      background: linear-gradient(120deg, color-mix(in srgb, var(--accent), white 78%), color-mix(in srgb, var(--accent), white 48%));
+      border: 1px solid rgba(255,255,255,0.62);
+      border-radius: 7px;
+      transform: skewX(-38deg);
+      transform-origin: left bottom;
+    }
+
+    .block::after {
+      content: "";
+      position: absolute;
+      top: -1px;
+      right: -14px;
+      bottom: 8px;
+      width: 14px;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--accent), #15334d 22%), color-mix(in srgb, var(--accent), #15334d 50%));
+      border-radius: 0 7px 7px 0;
+      transform: skewY(-44deg);
+      transform-origin: left top;
+    }
+
+    .glass-lines {
+      position: absolute;
+      inset: 12px 10px 10px;
+      background:
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.35) 0 2px, transparent 2px 15px),
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.22) 0 2px, transparent 2px 18px);
+      border-radius: 6px;
+      opacity: 0.88;
+      pointer-events: none;
+    }
+
+    .pulse {
+      position: absolute;
+      left: var(--px);
+      top: var(--py);
+      z-index: 8;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff 0 18%, var(--accent) 19% 38%, rgba(255,255,255,0.1) 39%);
+      box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent), transparent 78%), 0 0 34px color-mix(in srgb, var(--accent), transparent 15%);
+      opacity: 0.72;
+      transform: translate(-50%, -50%);
+      transition: transform 180ms ease, opacity 180ms ease;
+    }
+
+    .pulse::after {
+      content: "";
+      position: absolute;
+      inset: -18px;
+      border: 2px solid color-mix(in srgb, var(--accent), transparent 42%);
+      border-radius: 50%;
+      animation: ping 2.2s ease-out infinite;
+    }
+
+    .air {
+      --accent: var(--blue);
+      --w: 360px;
+      --h: 420px;
+      --px: 230px;
+      --py: 54px;
+      left: 330px;
+      top: 120px;
+    }
+
+    .air .a { left: 128px; top: 18px; width: 128px; height: 260px; }
+    .air .b { left: 58px; top: 162px; width: 150px; height: 138px; }
+    .air .c { left: 218px; top: 190px; width: 98px; height: 92px; }
+
+    .property {
+      --accent: var(--green);
+      --w: 330px;
+      --h: 250px;
+      --px: 175px;
+      --py: 36px;
+      left: 790px;
+      top: 250px;
+    }
+
+    .property .a { left: 58px; top: 72px; width: 190px; height: 92px; }
+    .property .b { left: 126px; top: 38px; width: 122px; height: 74px; }
+    .property .c { left: 32px; top: 120px; width: 220px; height: 48px; }
+
+    .trade {
+      --accent: #32a9e7;
+      --w: 440px;
+      --h: 300px;
+      --px: 230px;
+      --py: 50px;
+      left: 1206px;
+      top: 250px;
+    }
+
+    .trade .a { left: 104px; top: 58px; width: 106px; height: 150px; }
+    .trade .b { left: 226px; top: 118px; width: 152px; height: 72px; }
+    .trade .c { left: 24px; top: 152px; width: 184px; height: 64px; }
+
+    .futures {
+      --accent: var(--orange);
+      --w: 400px;
+      --h: 300px;
+      --px: 238px;
+      --py: 76px;
+      left: 415px;
+      top: 520px;
+    }
+
+    .futures .a { left: 54px; top: 70px; width: 92px; height: 160px; }
+    .futures .b { left: 218px; top: 58px; width: 92px; height: 170px; }
+    .futures .c { left: 116px; top: 116px; width: 150px; height: 52px; }
+
+    .info {
+      --accent: var(--purple);
+      --w: 340px;
+      --h: 300px;
+      --px: 176px;
+      --py: 52px;
+      left: 840px;
+      top: 492px;
+    }
+
+    .info .a { left: 72px; top: 54px; width: 164px; height: 150px; }
+    .info .b { left: 42px; top: 150px; width: 74px; height: 70px; }
+    .info .c { left: 212px; top: 146px; width: 72px; height: 72px; }
+
+    .insurance {
+      --accent: var(--gold);
+      --w: 370px;
+      --h: 310px;
+      --px: 188px;
+      --py: 58px;
+      left: 1220px;
+      top: 555px;
+    }
+
+    .insurance .a { left: 86px; top: 64px; width: 150px; height: 130px; border-radius: 24px 24px 8px 8px; }
+    .insurance .b { left: 58px; top: 132px; width: 210px; height: 84px; }
+    .insurance .c { left: 126px; top: 36px; width: 86px; height: 72px; border-radius: 40px 40px 8px 8px; }
+
+    .water {
+      position: absolute;
+      left: 1244px;
+      top: 776px;
+      z-index: 3;
+      width: 280px;
+      height: 54px;
+      border-radius: 50%;
+      background: linear-gradient(90deg, rgba(61, 205, 228, 0.42), rgba(255,255,255,0.2));
+      transform: rotate(-10deg) skewX(-26deg);
+      filter: blur(0.2px);
+    }
+
+    .tree {
+      position: absolute;
+      z-index: 4;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 32%, #a6d37b, #4f8f58);
+      box-shadow: 0 10px 12px rgba(24, 72, 54, 0.18);
+    }
+
+    .tree::after {
+      content: "";
+      position: absolute;
+      left: 9px;
+      top: 17px;
+      width: 4px;
+      height: 12px;
+      border-radius: 4px;
+      background: #826440;
+    }
+
+    @keyframes ping {
+      0% { transform: scale(0.7); opacity: 0.62; }
+      100% { transform: scale(1.58); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="guide">
+      <span class="guide-icon"></span>
+      <div>
+        <strong>选择运营楼栋</strong>
+        <span>点击楼栋进入对应小组空间</span>
+      </div>
+      <i></i>
+    </section>
+
+    <section class="campus" aria-label="运营沙盘">
+      <div class="base"></div>
+      <div class="road road-a"></div>
+      <div class="road road-b"></div>
+      <div class="road road-c"></div>
+      <div class="plaza"></div>
+      <div class="water"></div>
+
+      <button class="building air" aria-label="进入风管组">
+        <span class="pulse"></span>
+        <i class="block a"><b class="glass-lines"></b></i>
+        <i class="block b"><b class="glass-lines"></b></i>
+        <i class="block c"><b class="glass-lines"></b></i>
+      </button>
+
+      <button class="building property" aria-label="进入物管组">
+        <span class="pulse"></span>
+        <i class="block a"><b class="glass-lines"></b></i>
+        <i class="block b"><b class="glass-lines"></b></i>
+        <i class="block c"><b class="glass-lines"></b></i>
+      </button>
+
+      <button class="building trade" aria-label="进入贸管组">
+        <span class="pulse"></span>
+        <i class="block a"><b class="glass-lines"></b></i>
+        <i class="block b"><b class="glass-lines"></b></i>
+        <i class="block c"><b class="glass-lines"></b></i>
+      </button>
+
+      <button class="building futures" aria-label="进入期现组">
+        <span class="pulse"></span>
+        <i class="block a"><b class="glass-lines"></b></i>
+        <i class="block b"><b class="glass-lines"></b></i>
+        <i class="block c"><b class="glass-lines"></b></i>
+      </button>
+
+      <button class="building info" aria-label="进入信管组">
+        <span class="pulse"></span>
+        <i class="block a"><b class="glass-lines"></b></i>
+        <i class="block b"><b class="glass-lines"></b></i>
+        <i class="block c"><b class="glass-lines"></b></i>
+      </button>
+
+      <button class="building insurance" aria-label="进入保险组">
+        <span class="pulse"></span>
+        <i class="block a"><b class="glass-lines"></b></i>
+        <i class="block b"><b class="glass-lines"></b></i>
+        <i class="block c"><b class="glass-lines"></b></i>
+      </button>
+
+      <span class="tree" style="left: 606px; top: 494px"></span>
+      <span class="tree" style="left: 720px; top: 456px"></span>
+      <span class="tree" style="left: 838px; top: 432px"></span>
+      <span class="tree" style="left: 1138px; top: 440px"></span>
+      <span class="tree" style="left: 1530px; top: 500px"></span>
+      <span class="tree" style="left: 1194px; top: 808px"></span>
+      <span class="tree" style="left: 1464px; top: 828px"></span>
+      <span class="tree" style="left: 438px; top: 748px"></span>
+      <span class="tree" style="left: 762px; top: 764px"></span>
+    </section>
+  </main>
+</body>
+</html>
