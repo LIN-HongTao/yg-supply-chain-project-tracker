@@ -1,0 +1,29 @@
+{
+  "awards": [
+    {
+      "id": "demo-1",
+      "title": "111",
+      "competition": "111",
+      "level": "一等奖",
+      "date": "2026-05-18",
+      "team": "供应链运管部",
+      "owner": "康子农",
+      "summary": "",
+      "originalImageKey": "",
+      "originalImage": ""
+    },
+    {
+      "id": "demo-2",
+      "title": "运管智库场景应用二等奖",
+      "competition": "数智运营应用赛",
+      "level": "二等奖",
+      "date": "2026-04-26",
+      "team": "运管智库专项组",
+      "owner": "刘部",
+      "summary": "将知识检索、业务问答与流程沉淀结合，提升一线运营信息获取效率。",
+      "originalImageKey": "",
+      "originalImage": ""
+    }
+  ],
+  "updatedAt": "2026-07-02T07:38:18.622Z"
+}

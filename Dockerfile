@@ -32,6 +32,7 @@ COPY product-images/ ./product-images/
 RUN test -f default-data/app-data.json \
   && test -f default-data/project-tracker-data.json \
   && test -f default-data/honor-room-data.json \
+  && sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh \
   && chmod +x /usr/local/bin/docker-entrypoint.sh \
   && mkdir -p /app/data
 
@@ -40,5 +41,5 @@ EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
   CMD node -e "const p = process.env.PORT || 80; Promise.all([fetch('http://127.0.0.1:' + p + '/api/health'), fetch('http://127.0.0.1:' + p + '/data/app-data.json')]).then((responses) => process.exit(responses.every((response) => response.ok) ? 0 : 1)).catch(() => process.exit(1))"
 
-ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
+ENTRYPOINT ["/bin/sh", "/usr/local/bin/docker-entrypoint.sh"]
 CMD ["node", "server.js"]

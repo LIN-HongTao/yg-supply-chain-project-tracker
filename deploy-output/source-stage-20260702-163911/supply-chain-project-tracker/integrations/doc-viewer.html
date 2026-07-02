@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>文书全屏查看</title>
+    <style>
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        color: #142033;
+        background: #eef5f8;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+
+      .viewer-shell {
+        min-height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr;
+      }
+
+      .viewer-topbar {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 16px;
+        align-items: center;
+        padding: 14px 20px;
+        background: rgba(255, 255, 255, 0.96);
+        border-bottom: 1px solid #c9d8df;
+        box-shadow: 0 10px 24px rgba(9, 34, 57, 0.08);
+      }
+
+      .viewer-title {
+        min-width: 0;
+      }
+
+      .viewer-title h1 {
+        margin: 0;
+        overflow: hidden;
+        color: #142033;
+        font-size: 20px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .viewer-title p {
+        margin: 5px 0 0;
+        color: #5d7080;
+        font-size: 13px;
+      }
+
+      .viewer-actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+
+      button {
+        min-height: 36px;
+        padding: 0 14px;
+        color: #fff;
+        background: linear-gradient(120deg, #0b6389, #1687b2);
+        border: 0;
+        border-radius: 8px;
+        font-weight: 900;
+        cursor: pointer;
+      }
+
+      button.secondary {
+        color: #0b6389;
+        background: #eaf8fc;
+        border: 1px solid rgba(27, 183, 200, 0.34);
+      }
+
+      .viewer-main {
+        padding: 20px;
+      }
+
+      .viewer-card {
+        width: min(1180px, 100%);
+        margin: 0 auto;
+        padding: 18px;
+        background: #fff;
+        border: 1px solid #c9d8df;
+        border-radius: 8px;
+        box-shadow: 0 18px 48px rgba(9, 34, 57, 0.1);
+      }
+
+      .viewer-image {
+        display: block;
+        max-width: 100%;
+        max-height: calc(100vh - 150px);
+        margin: 0 auto;
+        object-fit: contain;
+      }
+
+      .viewer-frame {
+        width: 100%;
+        height: calc(100vh - 150px);
+        border: 1px solid #d6e1e6;
+        border-radius: 8px;
+        background: #f8fbfd;
+      }
+
+      .info-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        margin: 0 0 16px;
+      }
+
+      .info-item {
+        padding: 12px;
+        background: #f8fbfd;
+        border: 1px solid #d6e1e6;
+        border-radius: 8px;
+      }
+
+      .info-item span {
+        display: block;
+        color: #5d7080;
+        font-size: 12px;
+      }
+
+      .info-item strong {
+        display: block;
+        margin-top: 5px;
+        overflow-wrap: anywhere;
+      }
+
+      .message {
+        padding: 18px;
+        color: #5d7080;
+        background: #f8fbfd;
+        border: 1px dashed #c9d8df;
+        border-radius: 8px;
+        line-height: 1.7;
+      }
+
+      .docx-content {
+        line-height: 1.75;
+      }
+
+      .docx-content img {
+        max-width: 100%;
+      }
+
+      .sheet-block,
+      .slide-block {
+        margin-top: 18px;
+      }
+
+      .sheet-block h2,
+      .slide-block h2 {
+        margin: 0 0 10px;
+        font-size: 18px;
+      }
+
+      .table-wrap {
+        overflow: auto;
+        border: 1px solid #d6e1e6;
+        border-radius: 8px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 720px;
+      }
+
+      th,
+      td {
+        padding: 9px 10px;
+        border-bottom: 1px solid #e3edf2;
+        border-right: 1px solid #e3edf2;
+        text-align: left;
+        vertical-align: top;
+        font-size: 13px;
+      }
+
+      th {
+        color: #5d7080;
+        background: #f4f8fa;
+        font-weight: 900;
+      }
+
+      .slide-block {
+        padding: 16px;
+        background: #f8fbfd;
+        border: 1px solid #d6e1e6;
+        border-radius: 8px;
+      }
+
+      .slide-block p {
+        margin: 8px 0 0;
+        line-height: 1.7;
+      }
+
+      @media (max-width: 760px) {
+        .viewer-topbar {
+          grid-template-columns: 1fr;
+        }
+
+        .viewer-actions {
+          justify-content: flex-start;
+        }
+
+        .viewer-main {
+          padding: 12px;
+        }
+
+        .info-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="viewer-shell">
+      <header class="viewer-topbar">
+        <div class="viewer-title">
+          <h1 id="viewerTitle">文书全屏查看</h1>
+          <p id="viewerMeta">正在加载文件</p>
+        </div>
+        <div class="viewer-actions">
+          <button type="button" onclick="downloadCurrentDoc()">下载</button>
+          <button class="secondary" type="button" onclick="window.close()">关闭</button>
+        </div>
+      </header>
+      <main class="viewer-main">
+        <section class="viewer-card" id="viewerBody">
+          <div class="message">正在加载文件内容...</div>
+        </section>
+      </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+    <script>
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get("token") || "";
+      const storageKey = token ? `itg-doc-preview:${token}` : "";
+      let currentDoc = null;
+
+      function escapeHtml(value) {
+        return String(value || "")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function fileExtension(fileName = "") {
+        return String(fileName || "").split(".").pop().toLowerCase();
+      }
+
+      function fileSource(record = {}) {
+        return record.fileData || record.fileUrl || "";
+      }
+
+      function formatFileSize(size = 0) {
+        const value = Number(size || 0);
+        if (!value) return "未记录";
+        if (value < 1024 * 1024) return `${Math.max(1, Math.round(value / 1024))} KB`;
+        return `${(value / 1024 / 1024).toFixed(1)} MB`;
+      }
+
+      function isImage(record = {}) {
+        const type = String(record.fileType || "").toLowerCase();
+        const mime = String(record.fileMime || "").toLowerCase();
+        return mime.startsWith("image/") || ["png", "jpg", "jpeg", "gif", "webp"].some((item) => type.includes(item));
+      }
+
+      function isPdf(record = {}) {
+        const type = String(record.fileType || "").toLowerCase();
+        const mime = String(record.fileMime || "").toLowerCase();
+        return mime === "application/pdf" || type.includes("pdf");
+      }
+
+      function dataUrlToArrayBuffer(dataUrl) {
+        const parts = String(dataUrl || "").split(",");
+        if (parts.length < 2) return new ArrayBuffer(0);
+        const header = parts[0] || "";
+        const payload = parts.slice(1).join(",");
+        if (header.includes(";base64")) {
+          const binary = atob(payload);
+          const bytes = new Uint8Array(binary.length);
+          for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+          return bytes.buffer;
+        }
+        return new TextEncoder().encode(decodeURIComponent(payload)).buffer;
+      }
+
+      function dataUrlToText(dataUrl) {
+        return new TextDecoder("utf-8").decode(dataUrlToArrayBuffer(dataUrl));
+      }
+
+      function renderInfo(record) {
+        return `
+          <div class="info-grid">
+            <div class="info-item"><span>文件名</span><strong>${escapeHtml(record.fileName || record.title)}</strong></div>
+            <div class="info-item"><span>文件类型</span><strong>${escapeHtml(record.fileType || "未知")}</strong></div>
+            <div class="info-item"><span>编辑时间</span><strong>${escapeHtml(record.editedAt || record.date || "未记录")}</strong></div>
+            <div class="info-item"><span>文件大小</span><strong>${escapeHtml(formatFileSize(record.fileSize))}</strong></div>
+          </div>
+        `;
+      }
+
+      function setMessage(message) {
+        document.getElementById("viewerBody").innerHTML = `${renderInfo(currentDoc || {})}<div class="message">${escapeHtml(message)}</div>`;
+      }
+
+      function renderTableFromRows(rows) {
+        const normalizedRows = rows.slice(0, 120);
+        const maxColumns = normalizedRows.reduce((max, row) => Math.max(max, row.length), 0);
+        if (!normalizedRows.length || !maxColumns) return `<div class="message">表格中没有可展示的数据。</div>`;
+        const head = Array.from({ length: maxColumns }, (_, index) => `<th>${index + 1}</th>`).join("");
+        const body = normalizedRows
+          .map((row) => `
+            <tr>
+              ${Array.from({ length: maxColumns }, (_, index) => `<td>${escapeHtml(row[index] ?? "")}</td>`).join("")}
+            </tr>
+          `)
+          .join("");
+        return `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+      }
+
+      async function renderExcel(record, source) {
+        if (!window.XLSX) {
+          setMessage("Excel 预览组件加载失败，请下载文件后查看。");
+          return;
+        }
+
+        const ext = fileExtension(record.fileName);
+        if (ext === "csv") {
+          const workbook = XLSX.read(dataUrlToText(source), { type: "string" });
+          const sheetName = workbook.SheetNames[0];
+          const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, raw: false });
+          document.getElementById("viewerBody").innerHTML = `${renderInfo(record)}<div class="sheet-block"><h2>${escapeHtml(sheetName || "CSV")}</h2>${renderTableFromRows(rows)}</div>`;
+          return;
+        }
+
+        const workbook = XLSX.read(dataUrlToArrayBuffer(source), { type: "array" });
+        const sheets = workbook.SheetNames.slice(0, 5)
+          .map((sheetName) => {
+            const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, raw: false });
+            return `<div class="sheet-block"><h2>${escapeHtml(sheetName)}</h2>${renderTableFromRows(rows)}</div>`;
+          })
+          .join("");
+        document.getElementById("viewerBody").innerHTML = `${renderInfo(record)}${sheets || '<div class="message">工作簿中没有可展示的数据。</div>'}`;
+      }
+
+      async function renderWord(record, source) {
+        const ext = fileExtension(record.fileName);
+        if (ext !== "docx" || !window.mammoth) {
+          setMessage("当前 Word 格式暂不支持在线解析，请下载文件后查看。");
+          return;
+        }
+
+        const result = await mammoth.convertToHtml({ arrayBuffer: dataUrlToArrayBuffer(source) });
+        document.getElementById("viewerBody").innerHTML = `${renderInfo(record)}<article class="docx-content">${result.value || "<p>文档中没有可展示的正文。</p>"}</article>`;
+      }
+
+      function xmlText(xml) {
+        return String(xml || "")
+          .replace(/<a:t[^>]*>/g, "\n")
+          .replace(/<[^>]+>/g, "")
+          .replace(/&lt;/g, "<")
+          .replace(/&gt;/g, ">")
+          .replace(/&amp;/g, "&")
+          .split(/\n+/)
+          .map((item) => item.trim())
+          .filter(Boolean);
+      }
+
+      async function renderPpt(record, source) {
+        const ext = fileExtension(record.fileName);
+        if (ext !== "pptx" || !window.JSZip) {
+          setMessage("当前 PPT 格式暂不支持在线解析，请下载文件后查看。");
+          return;
+        }
+
+        const zip = await JSZip.loadAsync(dataUrlToArrayBuffer(source));
+        const slidePaths = Object.keys(zip.files)
+          .filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name))
+          .sort((a, b) => Number(a.match(/slide(\d+)/)?.[1] || 0) - Number(b.match(/slide(\d+)/)?.[1] || 0));
+        const slides = await Promise.all(slidePaths.map(async (name, index) => {
+          const text = xmlText(await zip.files[name].async("string"));
+          return `
+            <section class="slide-block">
+              <h2>幻灯片 ${index + 1}</h2>
+              ${text.length ? text.map((item) => `<p>${escapeHtml(item)}</p>`).join("") : "<p>未提取到文本内容。</p>"}
+            </section>
+          `;
+        }));
+        document.getElementById("viewerBody").innerHTML = `${renderInfo(record)}${slides.join("") || '<div class="message">演示文稿中没有可展示的幻灯片。</div>'}`;
+      }
+
+      async function renderDocument(record) {
+        const source = fileSource(record);
+        document.getElementById("viewerTitle").textContent = record.title || record.fileName || "文书全屏查看";
+        document.getElementById("viewerMeta").textContent = `${record.fileType || "未知类型"} · ${record.editedAt || record.date || "未记录"}`;
+
+        if (!source) {
+          setMessage("该档案目前只有登记信息，没有可预览的源文件。请上传实际文件后查看。");
+          return;
+        }
+
+        if (isImage(record)) {
+          document.getElementById("viewerBody").innerHTML = `${renderInfo(record)}<img class="viewer-image" src="${escapeHtml(source)}" alt="${escapeHtml(record.title || record.fileName)}" />`;
+          return;
+        }
+
+        if (isPdf(record)) {
+          document.getElementById("viewerBody").innerHTML = `${renderInfo(record)}<iframe class="viewer-frame" src="${escapeHtml(source)}" title="${escapeHtml(record.title || record.fileName)}"></iframe>`;
+          return;
+        }
+
+        const type = String(record.fileType || "").toLowerCase();
+        try {
+          if (type.includes("excel") || fileExtension(record.fileName) === "csv") {
+            await renderExcel(record, source);
+            return;
+          }
+          if (type.includes("word")) {
+            await renderWord(record, source);
+            return;
+          }
+          if (type.includes("ppt")) {
+            await renderPpt(record, source);
+            return;
+          }
+          setMessage("该文件类型暂不支持在线预览，请下载文件后查看。");
+        } catch (error) {
+          console.error(error);
+          setMessage("文件解析失败，请下载文件后查看。");
+        }
+      }
+
+      function downloadCurrentDoc() {
+        if (!currentDoc) return;
+        const source = fileSource(currentDoc);
+        if (!source) {
+          alert("该档案目前只有登记信息，没有可下载的源文件。");
+          return;
+        }
+        const link = document.createElement("a");
+        link.href = source;
+        link.download = currentDoc.fileName || currentDoc.title || "文书";
+        link.rel = "noopener";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      }
+
+      function loadRecord() {
+        if (!storageKey) return null;
+        try {
+          return JSON.parse(localStorage.getItem(storageKey) || "null");
+        } catch {
+          return null;
+        }
+      }
+
+      function cleanupOldPreviewCache() {
+        const now = Date.now();
+        try {
+          Object.keys(localStorage)
+            .filter((key) => key.startsWith("itg-doc-preview:"))
+            .forEach((key) => {
+              if (key === storageKey) return;
+              const record = JSON.parse(localStorage.getItem(key) || "null");
+              if (!record?.previewCachedAt || now - Number(record.previewCachedAt) > 24 * 60 * 60 * 1000) {
+                localStorage.removeItem(key);
+              }
+            });
+        } catch {
+          // Preview cache cleanup is best effort.
+        }
+      }
+
+      cleanupOldPreviewCache();
+      currentDoc = loadRecord();
+      if (!currentDoc) {
+        setMessage("未找到预览文件，请回到昭文馆重新打开。");
+      } else {
+        renderDocument(currentDoc);
+      }
+    </script>
+  </body>
+</html>
