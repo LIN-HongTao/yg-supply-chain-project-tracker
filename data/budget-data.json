@@ -1,0 +1,353 @@
+{
+  "records": [
+    {
+      "id": "upload-1782977870038-0",
+      "projectName": "KYC客商资信项目优化迭代",
+      "budgetDept": "供应链运管部-信管",
+      "totalBudget": 2000000,
+      "usedBudget": 0,
+      "remainingBudget": 2000000
+    },
+    {
+      "id": "upload-1782977870039-1",
+      "projectName": "结算管理平台项目（BMS）",
+      "budgetDept": "供应链运管部-物管",
+      "totalBudget": 2000000,
+      "usedBudget": 0,
+      "remainingBudget": 2000000
+    },
+    {
+      "id": "upload-1782977870039-2",
+      "projectName": "运管AI相关",
+      "budgetDept": "供应链运管部-运管",
+      "totalBudget": 2000000,
+      "usedBudget": 0,
+      "remainingBudget": 2000000
+    },
+    {
+      "id": "upload-1782977870039-3",
+      "projectName": "运管智库优化迭代",
+      "budgetDept": "供应链运管部-运管",
+      "totalBudget": 2000000,
+      "usedBudget": 346832,
+      "remainingBudget": 1653168
+    },
+    {
+      "id": "upload-1782977870039-4",
+      "projectName": "权限中台",
+      "budgetDept": "供应链运管部-运管",
+      "totalBudget": 1500000,
+      "usedBudget": 0,
+      "remainingBudget": 1500000
+    },
+    {
+      "id": "upload-1782977870039-5",
+      "projectName": "信用仓单管理",
+      "budgetDept": "供应链运管部-运管",
+      "totalBudget": 1500000,
+      "usedBudget": 0,
+      "remainingBudget": 1500000
+    },
+    {
+      "id": "upload-1782977870039-6",
+      "projectName": "运管25年未完成的项目结转",
+      "budgetDept": "供应链运管部-运管",
+      "totalBudget": 1520000,
+      "usedBudget": 68800,
+      "remainingBudget": 1451200
+    },
+    {
+      "id": "upload-1782977870039-7",
+      "projectName": "物流中台、宁波振诚系统运维",
+      "budgetDept": "供应链运管部-物管",
+      "totalBudget": 1760000,
+      "usedBudget": 497566.9,
+      "remainingBudget": 1262433.1
+    },
+    {
+      "id": "upload-1782977870039-8",
+      "projectName": "运管平台优化迭代",
+      "budgetDept": "供应链运管部-信管",
+      "totalBudget": 1200000,
+      "usedBudget": 189761.2,
+      "remainingBudget": 1010238.8
+    },
+    {
+      "id": "upload-1782977870039-9",
+      "projectName": "运管项目备用费用",
+      "budgetDept": "供应链运管部-运管",
+      "totalBudget": 1000000,
+      "usedBudget": 0,
+      "remainingBudget": 1000000
+    },
+    {
+      "id": "upload-1782977870039-10",
+      "projectName": "采买天健财务判断模型",
+      "budgetDept": "供应链运管部-运管",
+      "totalBudget": 1000000,
+      "usedBudget": 0,
+      "remainingBudget": 1000000
+    },
+    {
+      "id": "upload-1782977870039-11",
+      "projectName": "制裁和出口管制优化迭代",
+      "budgetDept": "供应链运管部-运管",
+      "totalBudget": 1000000,
+      "usedBudget": 32860,
+      "remainingBudget": 967140
+    },
+    {
+      "id": "upload-1782977870039-12",
+      "projectName": "大宗敞口系统优化迭代",
+      "budgetDept": "供应链运管部-运管",
+      "totalBudget": 1000000,
+      "usedBudget": 97520,
+      "remainingBudget": 902480
+    },
+    {
+      "id": "upload-1782977870039-13",
+      "projectName": "运管部项目运维费",
+      "budgetDept": "供应链运管部-运管",
+      "totalBudget": 1360000,
+      "usedBudget": 472403.2,
+      "remainingBudget": 887596.8
+    },
+    {
+      "id": "upload-1782977870039-14",
+      "projectName": "TMS在途跟踪",
+      "budgetDept": "供应链运管部-物管",
+      "totalBudget": 850000,
+      "usedBudget": 0,
+      "remainingBudget": 850000
+    },
+    {
+      "id": "upload-1782977870039-15",
+      "projectName": "视频中心使用费",
+      "budgetDept": "供应链运管部-物管",
+      "totalBudget": 920000,
+      "usedBudget": 100000,
+      "remainingBudget": 820000
+    },
+    {
+      "id": "upload-1782977870039-16",
+      "projectName": "物联网设备运维费",
+      "budgetDept": "供应链运管部-物管",
+      "totalBudget": 800000,
+      "usedBudget": 0,
+      "remainingBudget": 800000
+    },
+    {
+      "id": "upload-1782977870039-17",
+      "projectName": "期货金仕达",
+      "budgetDept": "供应链运管部-运管",
+      "totalBudget": 2000000,
+      "usedBudget": 1368320,
+      "remainingBudget": 631680
+    },
+    {
+      "id": "upload-1782977870039-18",
+      "projectName": "采集平台优化迭代",
+      "budgetDept": "供应链运管部-运管",
+      "totalBudget": 1000000,
+      "usedBudget": 388336.3,
+      "remainingBudget": 611663.7
+    },
+    {
+      "id": "upload-1782977870039-19",
+      "projectName": "物贸联动内外部系统对接",
+      "budgetDept": "供应链运管部-物管",
+      "totalBudget": 550000,
+      "usedBudget": 0,
+      "remainingBudget": 550000
+    },
+    {
+      "id": "upload-1782977870039-20",
+      "projectName": "业务盈亏估算",
+      "budgetDept": "供应链运管部-运管",
+      "totalBudget": 500000,
+      "usedBudget": 0,
+      "remainingBudget": 500000
+    },
+    {
+      "id": "upload-1782977870039-21",
+      "projectName": "日志中心",
+      "budgetDept": "供应链运管部-运管",
+      "totalBudget": 500000,
+      "usedBudget": 0,
+      "remainingBudget": 500000
+    },
+    {
+      "id": "upload-1782977870039-22",
+      "projectName": "预警平台",
+      "budgetDept": "供应链运管部-运管",
+      "totalBudget": 500000,
+      "usedBudget": 0,
+      "remainingBudget": 500000
+    },
+    {
+      "id": "upload-1782977870039-23",
+      "projectName": "自定义邮件预警",
+      "budgetDept": "供应链运管部-运管",
+      "totalBudget": 500000,
+      "usedBudget": 0,
+      "remainingBudget": 500000
+    },
+    {
+      "id": "upload-1782977870039-24",
+      "projectName": "保证金系统优化迭代",
+      "budgetDept": "供应链运管部-运管",
+      "totalBudget": 500000,
+      "usedBudget": 0,
+      "remainingBudget": 500000
+    },
+    {
+      "id": "upload-1782977870039-25",
+      "projectName": "十不准项目优化迭代",
+      "budgetDept": "供应链运管部-运管",
+      "totalBudget": 500000,
+      "usedBudget": 0,
+      "remainingBudget": 500000
+    },
+    {
+      "id": "upload-1782977870039-26",
+      "projectName": "KCP项目优化迭代",
+      "budgetDept": "供应链运管部-运管",
+      "totalBudget": 500000,
+      "usedBudget": 6360,
+      "remainingBudget": 493640
+    },
+    {
+      "id": "upload-1782977870039-27",
+      "projectName": "OA运管相关需求",
+      "budgetDept": "供应链运管部-运管",
+      "totalBudget": 500000,
+      "usedBudget": 55120,
+      "remainingBudget": 444880
+    },
+    {
+      "id": "upload-1782977870039-28",
+      "projectName": "国贸天眼优化升级",
+      "budgetDept": "供应链运管部-物管",
+      "totalBudget": 300000,
+      "usedBudget": 0,
+      "remainingBudget": 300000
+    },
+    {
+      "id": "upload-1782977870039-29",
+      "projectName": "国贸天眼管理驾驶舱",
+      "budgetDept": "供应链运管部-物管",
+      "totalBudget": 300000,
+      "usedBudget": 0,
+      "remainingBudget": 300000
+    },
+    {
+      "id": "upload-1782977870039-30",
+      "projectName": "物流业务中台SRM提升改造项目",
+      "budgetDept": "供应链运管部-物管",
+      "totalBudget": 290000,
+      "usedBudget": 0,
+      "remainingBudget": 290000
+    },
+    {
+      "id": "upload-1782977870039-31",
+      "projectName": "ERP NEXT优化迭代",
+      "budgetDept": "供应链运管部-运管",
+      "totalBudget": 250000,
+      "usedBudget": 0,
+      "remainingBudget": 250000
+    },
+    {
+      "id": "upload-1782977870039-32",
+      "projectName": "生产型企业智慧仓储系统建设",
+      "budgetDept": "供应链运管部-物管",
+      "totalBudget": 200000,
+      "usedBudget": 0,
+      "remainingBudget": 200000
+    },
+    {
+      "id": "upload-1782977870039-33",
+      "projectName": "盈亏跟踪表",
+      "budgetDept": "供应链运管部-运管",
+      "totalBudget": 250000,
+      "usedBudget": 58300,
+      "remainingBudget": 191700
+    },
+    {
+      "id": "upload-1782977870039-34",
+      "projectName": "物管平台软件运维费",
+      "budgetDept": "供应链运管部-物管",
+      "totalBudget": 300000,
+      "usedBudget": 119779.6,
+      "remainingBudget": 180220.4
+    },
+    {
+      "id": "upload-1782977870039-35",
+      "projectName": "企业微信会话存档升级",
+      "budgetDept": "供应链运管部-物管",
+      "totalBudget": 150000,
+      "usedBudget": 0,
+      "remainingBudget": 150000
+    },
+    {
+      "id": "upload-1782977870039-36",
+      "projectName": "运管专属团队",
+      "budgetDept": "供应链运管部-运管",
+      "totalBudget": 800000,
+      "usedBudget": 668632.79,
+      "remainingBudget": 131367.21
+    },
+    {
+      "id": "upload-1782977870039-37",
+      "projectName": "物流中台对接国贸智签优化升级",
+      "budgetDept": "供应链运管部-物管",
+      "totalBudget": 200000,
+      "usedBudget": 80560,
+      "remainingBudget": 119440
+    },
+    {
+      "id": "upload-1782977870039-38",
+      "projectName": "AI+物流数据分析",
+      "budgetDept": "供应链运管部-物管",
+      "totalBudget": 100000,
+      "usedBudget": 0,
+      "remainingBudget": 100000
+    },
+    {
+      "id": "upload-1782977870039-39",
+      "projectName": "无人机建模软件费",
+      "budgetDept": "供应链运管部-物管",
+      "totalBudget": 100000,
+      "usedBudget": 0,
+      "remainingBudget": 100000
+    },
+    {
+      "id": "upload-1782977870039-40",
+      "projectName": "非工作时间放货",
+      "budgetDept": "供应链运管部-物管",
+      "totalBudget": 150000,
+      "usedBudget": 59000,
+      "remainingBudget": 91000
+    },
+    {
+      "id": "upload-1782977870039-41",
+      "projectName": "物流中台托运单改造",
+      "budgetDept": "供应链运管部-物管",
+      "totalBudget": 300000,
+      "usedBudget": 261600,
+      "remainingBudget": 38400
+    }
+  ],
+  "ledger": [
+    {
+      "id": "l-1",
+      "content": "流程自动化替代人工汇总",
+      "amount": 426000
+    },
+    {
+      "id": "l-5",
+      "content": "数据口径复用减少重复开发",
+      "amount": 86000
+    }
+  ],
+  "updatedAt": "2026-07-02T07:37:55.404Z"
+}

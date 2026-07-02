@@ -244,6 +244,20 @@ input::placeholder {
         return "award-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
       }
 
+      function appApiUrl(path) {
+        const pathname = window.location.pathname;
+        if (pathname === "/") return path;
+        if (pathname.endsWith("/index.html")) {
+          const base = pathname.slice(0, -"index.html".length - 1);
+          return `${base === "/" ? "" : base}${path}`;
+        }
+        return `${pathname.replace(/\/[^/]*$/, "")}${path}`;
+      }
+
+      function canUseSharedApi() {
+        return window.location.protocol === "http:" || window.location.protocol === "https:";
+      }
+
       function openAssetDb() {
         return new Promise((resolve, reject) => {
           if (!("indexedDB" in window)) {
@@ -294,11 +308,33 @@ input::placeholder {
         }));
       }
 
-      function saveOriginalFile(key, file) {
+      async function saveOriginalFile(key, file) {
+        if (canUseSharedApi()) {
+          try {
+            const response = await fetch(appApiUrl(`/api/honor-room/file?key=${encodeURIComponent(key)}`), {
+              method: "POST",
+              headers: { "content-type": file.type || "application/octet-stream" },
+              body: file,
+            });
+            if (response.ok) return response.json();
+            throw new Error(`save honor image failed: ${response.status}`);
+          } catch (error) {
+            console.warn("shared honor image save fallback", error);
+          }
+        }
         return useAssetStore("readwrite", (store) => store.put(file, key));
       }
 
-      function loadOriginalFile(key) {
+      async function loadOriginalFile(key) {
+        if (canUseSharedApi()) {
+          try {
+            const response = await fetch(appApiUrl(`/api/honor-room/file/${encodeURIComponent(key)}`), { cache: "no-store" });
+            if (response.ok) return response.blob();
+            throw new Error(`load honor image failed: ${response.status}`);
+          } catch (error) {
+            console.warn("shared honor image load fallback", error);
+          }
+        }
         return useAssetStore("readonly", (store) => store.get(key));
       }
 
@@ -456,34 +492,102 @@ input::placeholder {
         return nextAward;
       }
     
-      function loadAwards() {
-        try {
-          const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-          state.awards = Array.isArray(stored) && stored.length ? stored.map(normalizeAward) : sampleAwards();
-        } catch (error) {
-          state.awards = sampleAwards();
-        }
-        state.selectedId = state.awards[0] ? state.awards[0].id : "";
-      }
-    
-      function saveAwards() {
-        const payload = state.awards.map((award) => ({
+      function awardPayload() {
+        return state.awards.map((award) => ({
           id: award.id,
           title: award.title,
           competition: award.competition,
           level: award.level,
           date: award.date,
+          team: award.team || "",
           owner: award.owner,
+          summary: award.summary || "",
           originalImageKey: award.originalImageKey || "",
+          originalImage: award.originalImage || "",
         }));
+      }
+
+      function loadLocalAwards() {
+        try {
+          const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+          return Array.isArray(stored) && stored.length ? stored.map(normalizeAward) : sampleAwards();
+        } catch (error) {
+          return sampleAwards();
+        }
+      }
+
+      function cacheLocalAwards(awards) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(awards));
+        } catch (error) {
+          console.warn("honor local cache skipped", error);
+        }
+      }
+
+      function hasLocalAwards() {
+        try {
+          return Boolean(localStorage.getItem(STORAGE_KEY));
+        } catch (error) {
+          return false;
+        }
+      }
+
+      async function loadAwards() {
+        if (canUseSharedApi()) {
+          try {
+            const response = await fetch(appApiUrl("/api/honor-room"), { cache: "no-store" });
+            if (!response.ok) throw new Error(`load honor room failed: ${response.status}`);
+            const payload = await response.json();
+            if (!payload.persisted && hasLocalAwards()) {
+              state.awards = loadLocalAwards();
+            } else {
+              const awards = Array.isArray(payload.awards) && payload.awards.length ? payload.awards : sampleAwards();
+              state.awards = awards.map(normalizeAward);
+              cacheLocalAwards(awardPayload());
+            }
+          } catch (error) {
+            console.warn("shared honor room fallback", error);
+            state.awards = loadLocalAwards();
+          }
+        } else {
+          state.awards = loadLocalAwards();
+        }
+        state.selectedId = state.awards[0] ? state.awards[0].id : "";
+      }
+    
+      async function saveAwards() {
+        const payload = awardPayload();
+
+        if (!canUseSharedApi()) {
+          cacheLocalAwards(payload);
+          return true;
+        }
 
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          const response = await fetch(appApiUrl("/api/honor-room"), {
+            method: "PUT",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ awards: payload }),
+          });
+          if (!response.ok) {
+            let message = `save honor room failed: ${response.status}`;
+            try {
+              message = (await response.json()).error || message;
+            } catch {
+              // Keep the status based error.
+            }
+            throw new Error(message);
+          }
+          const saved = await response.json();
+          const awards = Array.isArray(saved.awards) && saved.awards.length ? saved.awards : payload;
+          state.awards = awards.map(normalizeAward);
+          cacheLocalAwards(awardPayload());
           return true;
         } catch (error) {
           console.error(error);
-          showToast("保存失败，请稍后重试");
-          return false;
+          cacheLocalAwards(payload);
+          alert("荣誉室共享保存接口不可用，本次奖项修改只保存到了当前浏览器。请确认线上服务正在运行新版 server.js，并允许写入 data/honor-room-data.json。");
+          return true;
         }
       }
 
@@ -512,36 +616,12 @@ input::placeholder {
       }
 
       async function persistPendingOriginalFiles() {
-        let hasError = false;
-
-        for (const [id, pending] of Object.entries(state.pendingOriginalFiles)) {
-          if (!pending || !pending.file || !pending.key) continue;
-          try {
-            await saveOriginalFile(pending.key, pending.file);
-          } catch (error) {
-            console.error(error);
-            hasError = true;
-            const award = state.awards.find((item) => item.id === id);
-            if (award && award.originalImageKey === pending.key) {
-              award.originalImageKey = "";
-            }
-          }
-        }
-
-        for (const award of state.awards) {
-          if (award.originalImageKey || !isDataUrl(award.originalImage)) continue;
-          const key = `original-${award.id}-${Date.now()}`;
-          try {
-            await saveOriginalFile(key, dataUrlToBlob(award.originalImage));
-            award.originalImageKey = key;
-          } catch (error) {
-            console.error(error);
-            hasError = true;
-          }
-        }
-
         state.pendingOriginalFiles = {};
-        return !hasError;
+        state.awards = state.awards.map((award) => ({
+          ...award,
+          originalImageKey: isDataUrl(award.originalImage) ? "" : award.originalImageKey,
+        }));
+        return true;
       }
 
       async function hydrateOriginalImages() {
@@ -834,13 +914,13 @@ input::placeholder {
     
       async function finishEdit() {
         if (!state.editMode) return;
-        const originalImagesSaved = await persistPendingOriginalFiles();
-        if (!saveAwards()) return;
+        await persistPendingOriginalFiles();
+        if (!(await saveAwards())) return;
         state.savedAwardsSnapshot = cloneAwards(state.awards);
         state.editMode = false;
         closeDialog();
         render();
-        showToast(originalImagesSaved ? "修改已完成" : "修改已完成，部分原图未能长期保存");
+        showToast("修改已完成");
       }
     
       function cancelEdit() {
@@ -926,12 +1006,8 @@ input::placeholder {
         let originalImageValue = existingAward ? existingAward.originalImage : "";
 
         if (state.pendingOriginalFile) {
-          originalImageKey = `original-${nextId}-${Date.now()}`;
+          originalImageKey = "";
           originalImageValue = state.pendingOriginalImage;
-          state.pendingOriginalFiles[nextId] = {
-            key: originalImageKey,
-            file: state.pendingOriginalFile,
-          };
         } else if (state.pendingOriginalImage) {
           originalImageValue = state.pendingOriginalImage;
         }
@@ -1074,10 +1150,15 @@ input::placeholder {
             event.target.value = "";
             return;
           }
-          state.pendingOriginalFile = file;
-          state.pendingOriginalImage = createObjectUrl(file);
-          renderOriginalPreview();
-          showToast("原图已上传");
+          const reader = new FileReader();
+          reader.onload = () => {
+            state.pendingOriginalFile = null;
+            state.pendingOriginalImage = String(reader.result || "");
+            renderOriginalPreview();
+            showToast("原图已上传");
+          };
+          reader.onerror = () => showToast("图片读取失败");
+          reader.readAsDataURL(file);
         });
     
         ["titleInput", "levelInput", "dateInput"].forEach((id) => {
@@ -1107,10 +1188,11 @@ input::placeholder {
         });
       }
     
-      loadAwards();
-      bindEvents();
-      render();
-      hydrateOriginalImages();
+      loadAwards().finally(() => {
+        bindEvents();
+        render();
+        hydrateOriginalImages();
+      });
     })();
   }
 

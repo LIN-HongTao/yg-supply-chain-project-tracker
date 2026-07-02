@@ -1,7 +1,6 @@
 const http = require("node:http");
 const fs = require("node:fs/promises");
 const path = require("node:path");
-const crypto = require("node:crypto");
 
 const PORT = Number(process.env.PORT || 80);
 const PUBLIC_DIR = path.resolve(process.env.PUBLIC_DIR || __dirname);
@@ -9,18 +8,25 @@ const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(PUBLIC_DIR, "dat
 const DEFAULT_DATA_DIR = path.resolve(process.env.DEFAULT_DATA_DIR || path.join(PUBLIC_DIR, "default-data"));
 const DEFAULT_PROJECT_DATA_PATH = path.join(DATA_DIR, "project-tracker-data.json");
 const DEFAULT_APP_DATA_PATH = path.join(DATA_DIR, "app-data.json");
+const DEFAULT_HONOR_ROOM_DATA_PATH = path.join(DATA_DIR, "honor-room-data.json");
 const PROJECT_STORE_PATH = path.resolve(
-  process.env.PROJECT_TRACKER_STORE || path.join(PUBLIC_DIR, "runtime-data", "project-tracker-data.json")
+  process.env.PROJECT_TRACKER_STORE || DEFAULT_PROJECT_DATA_PATH
+);
+const BUDGET_STORE_PATH = path.resolve(
+  process.env.BUDGET_STORE || path.join(DATA_DIR, "budget-data.json")
+);
+const ACADEMY_STORE_PATH = path.resolve(
+  process.env.ACADEMY_STORE || path.join(DATA_DIR, "academy-members-data.json")
 );
 const DOCS_STORE_PATH = path.resolve(
-  process.env.DOCS_STORE || path.join(PUBLIC_DIR, "runtime-data", "docs-data.json")
+  process.env.DOCS_STORE || path.join(DATA_DIR, "docs-data.json")
 );
-const DOCS_FILE_DIR = path.resolve(
-  process.env.DOCS_FILE_DIR || path.join(PUBLIC_DIR, "runtime-data", "docs-files")
+const HONOR_ROOM_STORE_PATH = path.resolve(
+  process.env.HONOR_ROOM_STORE || DEFAULT_HONOR_ROOM_DATA_PATH
 );
 const DEFAULT_PLATFORM_ACTIVITY_SOURCE_URL = "http://bi.itg.it.org/#/de-link/tE5xGxv2";
 const PLATFORM_ACTIVITY_STORE_PATH = path.resolve(
-  process.env.PLATFORM_ACTIVITY_STORE || path.join(PUBLIC_DIR, "runtime-data", "platform-activity-data.json")
+  process.env.PLATFORM_ACTIVITY_STORE || path.join(DATA_DIR, "platform-activity-data.json")
 );
 const PLATFORM_ACTIVITY_SOURCE_URL = process.env.PLATFORM_ACTIVITY_SOURCE_URL || DEFAULT_PLATFORM_ACTIVITY_SOURCE_URL;
 const PLATFORM_ACTIVITY_BI_TOKEN = process.env.PLATFORM_ACTIVITY_BI_TOKEN || "";
@@ -58,6 +64,8 @@ const MAX_BODY_MB = Math.max(1, Number(process.env.MAX_BODY_MB || 200));
 const MAX_BODY_BYTES = MAX_BODY_MB * 1024 * 1024;
 const MAX_DOC_FILE_MB = Math.max(1, Number(process.env.MAX_DOC_FILE_MB || 100));
 const MAX_DOC_FILE_BYTES = MAX_DOC_FILE_MB * 1024 * 1024;
+const MAX_HONOR_FILE_MB = Math.max(1, Number(process.env.MAX_HONOR_FILE_MB || 100));
+const MAX_HONOR_FILE_BYTES = MAX_HONOR_FILE_MB * 1024 * 1024;
 
 const mimeTypes = {
   ".html": "text/html; charset=utf-8",
@@ -125,9 +133,110 @@ async function writeProjectData(data) {
   await fs.rename(tempPath, PROJECT_STORE_PATH);
 }
 
-async function readDefaultDocsData() {
+async function writeJsonFileAtomic(filePath, data) {
+  await fs.mkdir(path.dirname(filePath), { recursive: true });
+  const tempPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+  await fs.writeFile(tempPath, `${JSON.stringify(data, null, 2)}\n`, "utf8");
+  await fs.rename(tempPath, filePath);
+}
+
+async function readDefaultAppData() {
   const raw = await fs.readFile(DEFAULT_APP_DATA_PATH, "utf8");
-  const appData = JSON.parse(raw);
+  return JSON.parse(raw);
+}
+
+async function readDefaultBudgetData() {
+  const appData = await readDefaultAppData();
+  const budget = appData.budget && typeof appData.budget === "object" ? appData.budget : {};
+  return {
+    records: Array.isArray(budget.records) ? budget.records : [],
+    ledger: Array.isArray(budget.ledger) ? budget.ledger : [],
+    updatedAt: appData.updatedAt || "",
+  };
+}
+
+async function readBudgetData() {
+  if (await pathExists(BUDGET_STORE_PATH)) {
+    const raw = await fs.readFile(BUDGET_STORE_PATH, "utf8");
+    const data = JSON.parse(raw);
+    return {
+      records: Array.isArray(data.records) ? data.records : [],
+      ledger: Array.isArray(data.ledger) ? data.ledger : (Array.isArray(data.ledgerItems) ? data.ledgerItems : []),
+      updatedAt: data.updatedAt || "",
+    };
+  }
+  return readDefaultBudgetData();
+}
+
+async function writeBudgetData(data) {
+  await writeJsonFileAtomic(BUDGET_STORE_PATH, {
+    records: Array.isArray(data.records) ? data.records : [],
+    ledger: Array.isArray(data.ledger) ? data.ledger : [],
+    updatedAt: data.updatedAt || new Date().toISOString(),
+  });
+}
+
+async function readDefaultAcademyData() {
+  const appData = await readDefaultAppData();
+  return {
+    groups: {},
+    defaultMembers: Array.isArray(appData.academyMembers) ? appData.academyMembers : [],
+    updatedAt: appData.updatedAt || "",
+  };
+}
+
+async function readAcademyData() {
+  const defaults = await readDefaultAcademyData();
+  if (await pathExists(ACADEMY_STORE_PATH)) {
+    const raw = await fs.readFile(ACADEMY_STORE_PATH, "utf8");
+    const data = JSON.parse(raw);
+    return {
+      groups: data.groups && typeof data.groups === "object" ? data.groups : {},
+      defaultMembers: Array.isArray(data.defaultMembers) ? data.defaultMembers : defaults.defaultMembers,
+      updatedAt: data.updatedAt || "",
+    };
+  }
+  return defaults;
+}
+
+async function writeAcademyData(data) {
+  await writeJsonFileAtomic(ACADEMY_STORE_PATH, {
+    groups: data.groups && typeof data.groups === "object" ? data.groups : {},
+    defaultMembers: Array.isArray(data.defaultMembers) ? data.defaultMembers : [],
+    updatedAt: data.updatedAt || new Date().toISOString(),
+  });
+}
+
+async function readDefaultHonorRoomData() {
+  const raw = await fs.readFile(DEFAULT_HONOR_ROOM_DATA_PATH, "utf8");
+  const data = JSON.parse(raw);
+  return {
+    awards: Array.isArray(data.awards) ? data.awards : [],
+    updatedAt: data.updatedAt || "",
+  };
+}
+
+async function readHonorRoomData() {
+  if (await pathExists(HONOR_ROOM_STORE_PATH)) {
+    const raw = await fs.readFile(HONOR_ROOM_STORE_PATH, "utf8");
+    const data = JSON.parse(raw);
+    return {
+      awards: Array.isArray(data.awards) ? data.awards : [],
+      updatedAt: data.updatedAt || "",
+    };
+  }
+  return readDefaultHonorRoomData();
+}
+
+async function writeHonorRoomData(data) {
+  await writeJsonFileAtomic(HONOR_ROOM_STORE_PATH, {
+    awards: Array.isArray(data.awards) ? data.awards : [],
+    updatedAt: data.updatedAt || new Date().toISOString(),
+  });
+}
+
+async function readDefaultDocsData() {
+  const appData = await readDefaultAppData();
   const docs = appData.docs && typeof appData.docs === "object" ? appData.docs : {};
   return {
     records: Array.isArray(docs.records) ? docs.records : [],
@@ -423,12 +532,22 @@ function docsFileUrl(storedName) {
   return `/api/docs/file/${encodeURIComponent(storedName)}`;
 }
 
+function bufferToDataUrl(buffer, mimeType = "application/octet-stream") {
+  return `data:${mimeType};base64,${buffer.toString("base64")}`;
+}
+
 function matchesApiPath(pathname, endpoint) {
   return pathname === endpoint || pathname.endsWith(endpoint);
 }
 
 function apiFilePathTail(pathname) {
   const marker = "/api/docs/file/";
+  const index = pathname.indexOf(marker);
+  return index >= 0 ? pathname.slice(index + marker.length) : "";
+}
+
+function apiHonorFilePathTail(pathname) {
+  const marker = "/api/honor-room/file/";
   const index = pathname.indexOf(marker);
   return index >= 0 ? pathname.slice(index + marker.length) : "";
 }
@@ -480,6 +599,160 @@ async function handleProjectsApi(req, res, url) {
       projects: data.departments[departmentId],
       updatedAt: data.updatedAt,
       departmentVersion: data.departmentVersions[departmentId],
+      persisted: true,
+    });
+    return;
+  }
+
+  res.writeHead(405, { allow: "GET, PUT" });
+  res.end();
+}
+
+async function handleBudgetApi(req, res) {
+  if (req.method === "GET") {
+    const persisted = await pathExists(BUDGET_STORE_PATH);
+    const data = await readBudgetData();
+    sendJson(res, 200, {
+      ...data,
+      persisted,
+    });
+    return;
+  }
+
+  if (req.method === "PUT") {
+    let payload;
+    try {
+      payload = JSON.parse(await readRequestBody(req));
+    } catch (error) {
+      sendError(res, error.statusCode || 400, error.statusCode === 413 ? error.message : "invalid json body");
+      return;
+    }
+
+    const records = Array.isArray(payload) ? payload : payload?.records;
+    const ledger = Array.isArray(payload?.ledger) ? payload.ledger : payload?.ledgerItems;
+    if (!Array.isArray(records)) {
+      sendError(res, 400, "records must be an array");
+      return;
+    }
+    if (!Array.isArray(ledger)) {
+      sendError(res, 400, "ledger must be an array");
+      return;
+    }
+
+    const data = {
+      records,
+      ledger,
+      updatedAt: new Date().toISOString(),
+    };
+    await writeBudgetData(data);
+    sendJson(res, 200, {
+      ...data,
+      persisted: true,
+    });
+    return;
+  }
+
+  res.writeHead(405, { allow: "GET, PUT" });
+  res.end();
+}
+
+async function handleAcademyApi(req, res, url) {
+  if (req.method === "GET") {
+    const persisted = await pathExists(ACADEMY_STORE_PATH);
+    const data = await readAcademyData();
+    const groupId = url.searchParams.get("group");
+    if (groupId) {
+      if (!isValidDepartmentId(groupId)) {
+        sendError(res, 400, "invalid group");
+        return;
+      }
+      sendJson(res, 200, {
+        group: groupId,
+        members: Array.isArray(data.groups[groupId]) ? data.groups[groupId] : data.defaultMembers,
+        updatedAt: data.updatedAt,
+        persisted,
+      });
+      return;
+    }
+
+    sendJson(res, 200, {
+      ...data,
+      persisted,
+    });
+    return;
+  }
+
+  if (req.method === "PUT") {
+    const groupId = url.searchParams.get("group");
+    if (!isValidDepartmentId(groupId)) {
+      sendError(res, 400, "invalid group");
+      return;
+    }
+
+    let payload;
+    try {
+      payload = JSON.parse(await readRequestBody(req));
+    } catch (error) {
+      sendError(res, error.statusCode || 400, error.statusCode === 413 ? error.message : "invalid json body");
+      return;
+    }
+
+    const members = Array.isArray(payload) ? payload : payload?.members;
+    if (!Array.isArray(members)) {
+      sendError(res, 400, "members must be an array");
+      return;
+    }
+
+    const data = await readAcademyData();
+    data.groups[groupId] = members;
+    data.updatedAt = new Date().toISOString();
+    await writeAcademyData(data);
+    sendJson(res, 200, {
+      group: groupId,
+      members: data.groups[groupId],
+      updatedAt: data.updatedAt,
+      persisted: true,
+    });
+    return;
+  }
+
+  res.writeHead(405, { allow: "GET, PUT" });
+  res.end();
+}
+
+async function handleHonorRoomApi(req, res) {
+  if (req.method === "GET") {
+    const persisted = await pathExists(HONOR_ROOM_STORE_PATH);
+    const data = await readHonorRoomData();
+    sendJson(res, 200, {
+      ...data,
+      persisted,
+    });
+    return;
+  }
+
+  if (req.method === "PUT") {
+    let payload;
+    try {
+      payload = JSON.parse(await readRequestBody(req));
+    } catch (error) {
+      sendError(res, error.statusCode || 400, error.statusCode === 413 ? error.message : "invalid json body");
+      return;
+    }
+
+    const awards = Array.isArray(payload) ? payload : payload?.awards;
+    if (!Array.isArray(awards)) {
+      sendError(res, 400, "awards must be an array");
+      return;
+    }
+
+    const data = {
+      awards,
+      updatedAt: new Date().toISOString(),
+    };
+    await writeHonorRoomData(data);
+    sendJson(res, 200, {
+      ...data,
       persisted: true,
     });
     return;
@@ -626,22 +899,14 @@ async function handleDocsFileUpload(req, res, url) {
 
   const originalName = sanitizeFileName(url.searchParams.get("fileName") || "document");
   const extension = path.extname(originalName).toLowerCase().replace(/[^a-z0-9.]/g, "").slice(0, 16);
-  const storedName = `${Date.now()}-${crypto.randomUUID()}${extension}`;
-  const filePath = path.join(DOCS_FILE_DIR, storedName);
-  const relativePath = path.relative(DOCS_FILE_DIR, filePath);
-  if (relativePath.startsWith("..") || path.isAbsolute(relativePath)) {
-    sendError(res, 403, "forbidden");
-    return;
-  }
+  const fileMime = req.headers["content-type"] || mimeTypes[extension] || "application/octet-stream";
 
-  await fs.mkdir(DOCS_FILE_DIR, { recursive: true });
-  await fs.writeFile(filePath, body);
   sendJson(res, 201, {
-    fileUrl: docsFileUrl(storedName),
+    fileData: bufferToDataUrl(body, fileMime),
+    fileUrl: "",
     fileName: originalName,
-    fileMime: req.headers["content-type"] || mimeTypes[extension] || "application/octet-stream",
+    fileMime,
     fileSize: body.length,
-    storedName,
   });
 }
 
@@ -665,38 +930,112 @@ async function handleDocsFileRead(req, res, url) {
     return;
   }
 
-  const filePath = path.join(DOCS_FILE_DIR, storedName);
-  const relativePath = path.relative(DOCS_FILE_DIR, filePath);
-  if (relativePath.startsWith("..") || path.isAbsolute(relativePath)) {
-    sendError(res, 403, "forbidden");
-    return;
-  }
-
-  let stat;
-  try {
-    stat = await fs.stat(filePath);
-  } catch {
+  const docsData = await readDocsData();
+  const record = docsData.records.find((item) => item.storedName === storedName || item.fileUrl === docsFileUrl(storedName));
+  if (!record?.fileData) {
     sendError(res, 404, "not found");
     return;
   }
 
-  if (stat.isDirectory()) {
+  const match = String(record.fileData).match(/^data:([^;,]+)?(;base64)?,(.*)$/);
+  if (!match) {
     sendError(res, 404, "not found");
     return;
   }
 
-  const extension = path.extname(filePath).toLowerCase();
-  const headers = {
-    "content-type": mimeTypes[extension] || "application/octet-stream",
+  const body = match[2] ? Buffer.from(match[3], "base64") : Buffer.from(decodeURIComponent(match[3]), "utf8");
+  res.writeHead(200, {
+    "content-type": match[1] || record.fileMime || "application/octet-stream",
     "cache-control": "private, max-age=0",
-    "content-length": stat.size,
-  };
-  res.writeHead(200, headers);
+    "content-length": body.length,
+  });
   if (req.method === "HEAD") {
     res.end();
     return;
   }
-  res.end(await fs.readFile(filePath));
+  res.end(body);
+}
+
+async function handleHonorRoomFileUpload(req, res, url) {
+  if (req.method !== "POST") {
+    res.writeHead(405, { allow: "POST" });
+    res.end();
+    return;
+  }
+
+  let body;
+  try {
+    body = await readRequestBuffer(req, MAX_HONOR_FILE_BYTES);
+  } catch (error) {
+    sendError(res, error.statusCode || 400, error.statusCode === 413 ? error.message : "invalid file body");
+    return;
+  }
+
+  if (!body.length) {
+    sendError(res, 400, "empty file body");
+    return;
+  }
+
+  const storedName = sanitizeFileName(url.searchParams.get("key") || `${Date.now()}`);
+  if (!isSafeStoredDocFileName(storedName)) {
+    sendError(res, 400, "invalid file key");
+    return;
+  }
+
+  const fileMime = req.headers["content-type"] || "application/octet-stream";
+  sendJson(res, 201, {
+    fileData: bufferToDataUrl(body, fileMime),
+    fileUrl: "",
+    storedName,
+    fileMime,
+    fileSize: body.length,
+  });
+}
+
+async function handleHonorRoomFileRead(req, res, url) {
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    res.writeHead(405, { allow: "GET, HEAD" });
+    res.end();
+    return;
+  }
+
+  let storedName;
+  try {
+    storedName = decodeURIComponent(apiHonorFilePathTail(url.pathname));
+  } catch {
+    sendError(res, 400, "invalid file path");
+    return;
+  }
+
+  if (!isSafeStoredDocFileName(storedName)) {
+    sendError(res, 404, "not found");
+    return;
+  }
+
+  const honorData = await readHonorRoomData();
+  const record = honorData.awards.find((item) => item.originalImageKey === storedName);
+  if (!record?.originalImage) {
+    sendError(res, 404, "not found");
+    return;
+  }
+
+  const match = String(record.originalImage).match(/^data:([^;,]+)?(;base64)?,(.*)$/);
+  if (!match) {
+    sendError(res, 404, "not found");
+    return;
+  }
+
+  const body = match[2] ? Buffer.from(match[3], "base64") : Buffer.from(decodeURIComponent(match[3]), "utf8");
+  res.writeHead(200, {
+    "content-type": match[1] || "application/octet-stream",
+    "cache-control": "private, max-age=0",
+    "content-length": body.length,
+  });
+  if (req.method === "HEAD") {
+    res.end();
+    return;
+  }
+  res.end(body);
 }
 
 function cacheControlFor(filePath) {
@@ -781,6 +1120,16 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (matchesApiPath(url.pathname, "/api/budget")) {
+      await handleBudgetApi(req, res);
+      return;
+    }
+
+    if (matchesApiPath(url.pathname, "/api/academy")) {
+      await handleAcademyApi(req, res, url);
+      return;
+    }
+
     if (matchesApiPath(url.pathname, "/api/platform-activity")) {
       await handlePlatformActivityApi(req, res, url);
       return;
@@ -798,6 +1147,21 @@ const server = http.createServer(async (req, res) => {
 
     if (url.pathname.includes("/api/docs/file/")) {
       await handleDocsFileRead(req, res, url);
+      return;
+    }
+
+    if (matchesApiPath(url.pathname, "/api/honor-room/file")) {
+      await handleHonorRoomFileUpload(req, res, url);
+      return;
+    }
+
+    if (url.pathname.includes("/api/honor-room/file/")) {
+      await handleHonorRoomFileRead(req, res, url);
+      return;
+    }
+
+    if (matchesApiPath(url.pathname, "/api/honor-room")) {
+      await handleHonorRoomApi(req, res);
       return;
     }
 
@@ -834,8 +1198,10 @@ function schedulePlatformActivityRefresh() {
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`Virtual office server listening on ${PORT}`);
   console.log(`Project tracker store: ${PROJECT_STORE_PATH}`);
+  console.log(`Budget store: ${BUDGET_STORE_PATH}`);
+  console.log(`Academy store: ${ACADEMY_STORE_PATH}`);
   console.log(`Docs store: ${DOCS_STORE_PATH}`);
-  console.log(`Docs file dir: ${DOCS_FILE_DIR}`);
+  console.log(`Honor room store: ${HONOR_ROOM_STORE_PATH}`);
   console.log(`Data dir: ${DATA_DIR}`);
   console.log(`Default data dir: ${DEFAULT_DATA_DIR}`);
   console.log(`Platform activity store: ${PLATFORM_ACTIVITY_STORE_PATH}`);

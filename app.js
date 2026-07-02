@@ -1,6 +1,8 @@
 ﻿const DATA_PACKAGE_URL = "./data/app-data.json";
 const PROJECT_TRACKER_DATA_URL = "./data/project-tracker-data.json";
 const HONOR_ROOM_DATA_URL = "./data/honor-room-data.json";
+const BUDGET_API_URL = "/api/budget";
+const ACADEMY_API_URL = "/api/academy";
 const PLATFORM_ACTIVITY_API_URL = "/api/platform-activity";
 const PLATFORM_ACTIVITY_IDS = ["zhixin", "zhiku", "shulaibao", "ops"];
 const PLATFORM_ACTIVITY_TOTAL_USERS = {
@@ -49,6 +51,7 @@ let platformActivityById = {};
 let academyEditMode = false;
 let academyDraftGroupId = null;
 let academyDraftMembers = null;
+let academyMembersByGroup = {};
 let academyDraggingIndex = null;
 let academyPointerDragState = null;
 
@@ -65,6 +68,7 @@ let docsPageSize = 6;
 let defaultDocs = [];
 
 let budgetEditMode = false;
+let budgetSaving = false;
 let budgetRecords = [];
 let budgetLedgerItems = [];
 let budgetDraftRecords = null;
@@ -194,8 +198,8 @@ async function bootstrapApp() {
       loadOptionalDataPackage(PROJECT_TRACKER_DATA_URL, "PROJECT_TRACKER_INITIAL_DATA"),
       loadOptionalDataPackage(HONOR_ROOM_DATA_URL, "HONOR_ROOM_INITIAL_DATA"),
     ]);
-    budgetRecords = loadBudgetRecords();
-    budgetLedgerItems = loadBudgetLedger();
+    await loadSharedBudgetData();
+    await loadSharedAcademyMembers();
     await loadSharedPlatformActivity();
     docsRecords = await loadSharedDocsRecords();
     render();
@@ -206,6 +210,14 @@ async function bootstrapApp() {
 }
 function academyKey(groupId) {
   return `itg-academy-members:${groupId}`;
+}
+
+function hasLocalAcademyMembers(groupId) {
+  try {
+    return Boolean(localStorage.getItem(academyKey(groupId)));
+  } catch {
+    return false;
+  }
 }
 
 function escapeHtml(value = "") {
@@ -407,6 +419,51 @@ function loadBudgetLedger() {
   return defaultBudgetLedger.map(normalizeLedgerItem);
 }
 
+function hasLocalBudgetData() {
+  try {
+    return Boolean(localStorage.getItem(budgetStorageKey) || localStorage.getItem(budgetLedgerStorageKey));
+  } catch {
+    return false;
+  }
+}
+
+function cacheBudgetData(records, ledger) {
+  budgetRecords = records.map(normalizeBudgetRecord);
+  budgetLedgerItems = ledger.map(normalizeLedgerItem);
+  try {
+    localStorage.setItem(budgetStorageKey, JSON.stringify(budgetRecords));
+    localStorage.setItem(budgetLedgerStorageKey, JSON.stringify(budgetLedgerItems));
+  } catch (error) {
+    console.warn("budget local cache skipped", error);
+  }
+}
+
+async function loadSharedBudgetData() {
+  if (!canUseSharedApi()) {
+    budgetRecords = loadBudgetRecords();
+    budgetLedgerItems = loadBudgetLedger();
+    return;
+  }
+
+  try {
+    const response = await fetch(appApiUrl(BUDGET_API_URL), { cache: "no-store" });
+    if (!response.ok) throw new Error(`load budget failed: ${response.status}`);
+    const payload = await response.json();
+    if (!payload.persisted && hasLocalBudgetData()) {
+      budgetRecords = loadBudgetRecords();
+      budgetLedgerItems = loadBudgetLedger();
+      return;
+    }
+    const records = Array.isArray(payload.records) ? payload.records : defaultBudgetRecords;
+    const ledger = Array.isArray(payload.ledger) ? payload.ledger : defaultBudgetLedger;
+    cacheBudgetData(records, ledger);
+  } catch (error) {
+    console.warn("shared budget fallback", error);
+    budgetRecords = loadBudgetRecords();
+    budgetLedgerItems = loadBudgetLedger();
+  }
+}
+
 function saveBudgetRecords(records) {
   budgetRecords = records.map(normalizeBudgetRecord);
   localStorage.setItem(budgetStorageKey, JSON.stringify(budgetRecords));
@@ -415,6 +472,46 @@ function saveBudgetRecords(records) {
 function saveBudgetLedger(items) {
   budgetLedgerItems = items.map(normalizeLedgerItem);
   localStorage.setItem(budgetLedgerStorageKey, JSON.stringify(budgetLedgerItems));
+}
+
+async function saveSharedBudgetData(records, ledger) {
+  const normalizedRecords = records.map(normalizeBudgetRecord);
+  const normalizedLedger = ledger.map(normalizeLedgerItem);
+  if (!canUseSharedApi()) {
+    saveBudgetRecords(normalizedRecords);
+    saveBudgetLedger(normalizedLedger);
+    return;
+  }
+
+  try {
+    const response = await fetch(appApiUrl(BUDGET_API_URL), {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        records: normalizedRecords,
+        ledger: normalizedLedger,
+      }),
+    });
+    if (!response.ok) {
+      let message = `save budget failed: ${response.status}`;
+      try {
+        message = (await response.json()).error || message;
+      } catch {
+        // Keep the status based error.
+      }
+      throw new Error(message);
+    }
+    const payload = await response.json();
+    cacheBudgetData(
+      Array.isArray(payload.records) ? payload.records : normalizedRecords,
+      Array.isArray(payload.ledger) ? payload.ledger : normalizedLedger,
+    );
+  } catch (error) {
+    console.warn("shared budget save fallback", error);
+    saveBudgetRecords(normalizedRecords);
+    saveBudgetLedger(normalizedLedger);
+    alert("预算共享保存接口不可用，本次度支处修改只保存到了当前浏览器。请确认线上服务正在运行新版 server.js，并允许写入 data/budget-data.json。");
+  }
 }
 
 function loadDocsRecords() {
@@ -511,7 +608,7 @@ async function uploadPendingDocFile(record) {
   const payload = await response.json();
   return normalizeDocRecord({
     ...record,
-    fileData: "",
+    fileData: payload.fileData || "",
     fileUrl: payload.fileUrl || record.fileUrl,
     fileMime: payload.fileMime || record.fileMime,
     fileSize: payload.fileSize || record.fileSize,
@@ -597,12 +694,12 @@ async function saveSharedDocsRecords(records) {
       throw error;
     }
     if (message.includes("文件上传接口") || message.includes("/api/docs/file")) {
-      alert(`${message}。文件不会存进 JS，必须由 Node 服务写入 runtime-data/docs-files。`);
+      alert(`${message}。请确认线上服务正在运行新版 server.js，昭文馆文件会以内嵌 data URL 写入 data/docs-data.json。`);
       throw error;
     }
     try {
       saveDocsRecords(records.map(toPersistedDocRecord));
-      alert("共享保存接口不可用，本次昭文馆修改只保存到了当前浏览器。请确认线上镜像已使用新版 Dockerfile，并挂载 /app/runtime-data。");
+      alert("共享保存接口不可用，本次昭文馆修改只保存到了当前浏览器。请确认线上镜像已使用新版 Dockerfile，并允许写入 data/docs-data.json。");
       return docsRecords;
     } catch (localError) {
       console.warn("docs local fallback failed", localError);
@@ -729,6 +826,14 @@ function normalizeAcademyMember(member, fallback = defaultAcademyMembers[0]) {
 }
 
 function getAcademyMembers(groupId) {
+  const sharedMembers = academyMembersByGroup[groupId];
+  if (Array.isArray(sharedMembers) && sharedMembers.length) {
+    return sharedMembers.map((member, index) => normalizeAcademyMember(member, defaultAcademyMembers[index] || defaultAcademyMembers[0]));
+  }
+  return defaultAcademyMembers.map((member) => ({ ...member }));
+}
+
+function loadLocalAcademyMembers(groupId) {
   try {
     const saved = JSON.parse(localStorage.getItem(academyKey(groupId)) || "null");
     if (Array.isArray(saved) && saved.length) {
@@ -740,8 +845,73 @@ function getAcademyMembers(groupId) {
   return defaultAcademyMembers.map((member) => ({ ...member }));
 }
 
-function saveAcademyMembers(groupId, members) {
-  localStorage.setItem(academyKey(groupId), JSON.stringify(members.map((member) => normalizeAcademyMember(member))));
+function cacheAcademyMembers(groupId, members) {
+  const normalizedMembers = members.map((member, index) => normalizeAcademyMember(member, defaultAcademyMembers[index] || defaultAcademyMembers[0]));
+  academyMembersByGroup[groupId] = normalizedMembers;
+  try {
+    localStorage.setItem(academyKey(groupId), JSON.stringify(normalizedMembers));
+  } catch (error) {
+    console.warn("academy local cache skipped", error);
+  }
+  return normalizedMembers;
+}
+
+async function loadSharedAcademyMembers() {
+  academyMembersByGroup = {};
+  if (!canUseSharedApi()) {
+    groups.forEach((group) => {
+      academyMembersByGroup[group.id] = loadLocalAcademyMembers(group.id);
+    });
+    return;
+  }
+
+  try {
+    const response = await fetch(appApiUrl(ACADEMY_API_URL), { cache: "no-store" });
+    if (!response.ok) throw new Error(`load academy members failed: ${response.status}`);
+    const payload = await response.json();
+    groups.forEach((group) => {
+      if (!payload.persisted && hasLocalAcademyMembers(group.id)) {
+        academyMembersByGroup[group.id] = loadLocalAcademyMembers(group.id);
+        return;
+      }
+      const members = payload.groups && Array.isArray(payload.groups[group.id])
+        ? payload.groups[group.id]
+        : (Array.isArray(payload.defaultMembers) ? payload.defaultMembers : defaultAcademyMembers);
+      cacheAcademyMembers(group.id, members);
+    });
+  } catch (error) {
+    console.warn("shared academy fallback", error);
+    groups.forEach((group) => {
+      academyMembersByGroup[group.id] = loadLocalAcademyMembers(group.id);
+    });
+  }
+}
+
+async function saveAcademyMembers(groupId, members) {
+  const normalizedMembers = cacheAcademyMembers(groupId, members);
+  if (!canUseSharedApi()) return;
+
+  try {
+    const response = await fetch(appApiUrl(`${ACADEMY_API_URL}?group=${encodeURIComponent(groupId)}`), {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ members: normalizedMembers }),
+    });
+    if (!response.ok) {
+      let message = `save academy members failed: ${response.status}`;
+      try {
+        message = (await response.json()).error || message;
+      } catch {
+        // Keep the status based error.
+      }
+      throw new Error(message);
+    }
+    const payload = await response.json();
+    if (Array.isArray(payload.members)) cacheAcademyMembers(groupId, payload.members);
+  } catch (error) {
+    console.warn("shared academy save fallback", error);
+    alert("翰林院共享保存接口不可用，本次成员修改只保存到了当前浏览器。请确认线上服务正在运行新版 server.js，并允许写入 data/academy-members-data.json。");
+  }
 }
 
 function getAcademyWorkingMembers(groupId) {
@@ -1638,8 +1808,8 @@ function renderBudgetRoomActions() {
   }
   return `
     <div class="budget-room-actions">
-      <button type="button" class="budget-action-button done" onclick="finishBudgetEdit()">完成</button>
-      <button type="button" class="budget-action-button danger" onclick="cancelBudgetEdit()">取消</button>
+      <button type="button" class="budget-action-button done" onclick="finishBudgetEdit()" ${budgetSaving ? "disabled" : ""}>${budgetSaving ? "保存中..." : "完成"}</button>
+      <button type="button" class="budget-action-button danger" onclick="cancelBudgetEdit()" ${budgetSaving ? "disabled" : ""}>取消</button>
     </div>
   `;
 }
@@ -1815,9 +1985,9 @@ function startAcademyEdit() {
   render();
 }
 
-function finishAcademyEdit() {
+async function finishAcademyEdit() {
   if (academyDraftGroupId && academyDraftMembers) {
-    saveAcademyMembers(academyDraftGroupId, academyDraftMembers);
+    await saveAcademyMembers(academyDraftGroupId, academyDraftMembers);
   }
   clearAcademyDraft();
   closeAcademyEditor();
@@ -2104,14 +2274,23 @@ function startBudgetEdit() {
   render();
 }
 
-function finishBudgetEdit() {
-  if (Array.isArray(budgetDraftRecords)) saveBudgetRecords(budgetDraftRecords);
-  if (Array.isArray(budgetDraftLedgerItems)) saveBudgetLedger(budgetDraftLedgerItems);
-  budgetEditMode = false;
-  budgetDraftRecords = null;
-  budgetDraftLedgerItems = null;
-  budgetLedgerEditing = false;
+async function finishBudgetEdit() {
+  if (budgetSaving) return;
+  budgetSaving = true;
   render();
+  try {
+    await saveSharedBudgetData(
+      Array.isArray(budgetDraftRecords) ? budgetDraftRecords : budgetRecords,
+      Array.isArray(budgetDraftLedgerItems) ? budgetDraftLedgerItems : budgetLedgerItems,
+    );
+    budgetEditMode = false;
+    budgetDraftRecords = null;
+    budgetDraftLedgerItems = null;
+    budgetLedgerEditing = false;
+  } finally {
+    budgetSaving = false;
+    render();
+  }
 }
 
 function cancelBudgetEdit() {

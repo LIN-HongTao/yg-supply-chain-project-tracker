@@ -4,7 +4,7 @@ set -eu
 DATA_DIR="${DATA_DIR:-/app/data}"
 DEFAULT_DATA_DIR="${DEFAULT_DATA_DIR:-/app/default-data}"
 
-mkdir -p "$DATA_DIR" /app/runtime-data
+mkdir -p "$DATA_DIR"
 
 if [ -d "$DEFAULT_DATA_DIR" ]; then
   for src in "$DEFAULT_DATA_DIR"/*; do

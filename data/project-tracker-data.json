@@ -2,6 +2,16 @@
   "departments": {
     "risk": [
       {
+        "id": "project-mr36zdwz-b9nhmk",
+        "name": "1",
+        "owner": "1",
+        "status": "未开始",
+        "startDate": "",
+        "endDate": "",
+        "tasks": [],
+        "restoreSnapshot": null
+      },
+      {
         "id": "project-mq7n15n9-h8t1vy",
         "name": "三部门推进分析业务质量项目",
         "owner": "吴昕、黄宝藩",
@@ -171,7 +181,7 @@
         "name": "外综在建项目",
         "owner": "张丹萍、马千里",
         "status": "未开始",
-        "startDate": "",
+        "startDate": "2026-05-01",
         "endDate": "",
         "tasks": [],
         "restoreSnapshot": null
@@ -673,7 +683,7 @@
     ]
   },
   "departmentVersions": {
-    "risk": "20260625-risk-projects-import"
+    "risk": "2026-07-02T07:37:41.936Z"
   },
-  "updatedAt": "2026-06-25"
+  "updatedAt": "2026-07-02"
 }
